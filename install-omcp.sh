@@ -48,7 +48,11 @@ set -u
 PORT="${1:-8765}"
 LOG="${2:-/var/lib/omcp/tunnel.log}"
 while true; do
-  echo "[$(date -Is)] Trying Cloudflare Quick Tunnel" >>"$LOG"
+  echo "[$(date -Is)] Trying tunnl.gg random HTTPS URL" >>"$LOG"
+  # -t is required by tunnl.gg to print the random public URL and QR code.
+  # The host key is pinned below by the installer; no stable URL/account is used.
+  timeout 24h ssh -tt -o BatchMode=yes -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=/var/lib/omcp/known_hosts" -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -R "80:localhost:$PORT" proxy.tunnl.gg >>"$LOG" 2>&1 </dev/null || true
+  echo "[$(date -Is)] tunnl.gg disconnected; trying Cloudflare Quick Tunnel" >>"$LOG"
   /usr/local/bin/cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$PORT" >>"$LOG" 2>&1 || true
   echo "[$(date -Is)] Trying localhost.run fallback" >>"$LOG"
   timeout 90 ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=accept-new -R "80:127.0.0.1:$PORT" nokey@localhost.run >>"$LOG" 2>&1 || true
@@ -60,6 +64,11 @@ done
 TUNNEL
 chmod 0755 "$APP/omcp-tunnel.sh"
 chown root:omcp "$APP/omcp-tunnel.sh"
+# Pin tunnl.gg's published ED25519 host key so the unattended tunnel does not
+# accept an unexpected SSH server key.
+printf '%s\n' 'proxy.tunnl.gg ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN3HFkIcqgWI6Sa1E31KiUbcfcrX/5MZl4LnaQnUYL8K' >"$DATA/known_hosts"
+chown omcp:omcp "$DATA/known_hosts"
+chmod 0600 "$DATA/known_hosts"
 # Keep Java 21 as the predictable baseline for current Minecraft server software.
 # Open the dedicated SFTP listener in UFW when UFW is already active. Cloud firewalls need a separate rule.
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then ufw allow 2022/tcp || true; fi
@@ -208,7 +217,7 @@ if [[ "$PLATFORM_MODE" == "1" ]]; then
   echo "Platform mode is active: open the HTTPS domain assigned to this service on port $PANEL_PORT."
   echo "The host must keep this container/process running and preserve /var/lib/omcp for persistent server data."
 else
-  echo "Panel is bound to localhost. Tunnel runner tries Cloudflare, localhost.run, then Pinggy."
+  echo "Panel is bound to localhost. Tunnel runner tries tunnl.gg random URL first, then Cloudflare, localhost.run, and Pinggy."
   echo "Tunnel URLs are temporary and may change after reconnecting."
 fi
 echo "OpenJDK 21 is installed. Verify with: java -version"
