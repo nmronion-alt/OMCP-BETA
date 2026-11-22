@@ -167,7 +167,7 @@ UNIT
     echo "Platform ingress: open the service's assigned HTTPS domain (PORT=$PANEL_PORT)."
   else
     for _ in {1..45}; do
-      PANEL_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+' "$DATA/tunnel.log" 2>/dev/null | grep -E 'trycloudflare\.com|localhost\.run|lhr\.life|pinggy\.link' | tail -n 1 || true)"
+      PANEL_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+' "$DATA/tunnel.log" 2>/dev/null | grep -E 'tunnl\.gg|trycloudflare\.com|localhost\.run|lhr\.life|pinggy\.link' | tail -n 1 || true)"
       [[ -n "$PANEL_URL" ]] && break
       sleep 2
     done
@@ -202,7 +202,7 @@ else
     runuser -u omcp -- sh -c 'nohup /opt/omcp/omcp-tunnel.sh "$1" /var/lib/omcp/tunnel.log </dev/null >>/var/lib/omcp/tunnel.log 2>&1 & echo $! >/var/lib/omcp/tunnel.pid' sh "$PANEL_PORT"
     PANEL_URL=""
     for _ in {1..90}; do
-      PANEL_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+' "$DATA/tunnel.log" 2>/dev/null | grep -E 'trycloudflare\.com|localhost\.run|lhr\.life|pinggy\.link' | tail -n 1 || true)"
+      PANEL_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+' "$DATA/tunnel.log" 2>/dev/null | grep -E 'tunnl\.gg|trycloudflare\.com|localhost\.run|lhr\.life|pinggy\.link' | tail -n 1 || true)"
       [[ -n "$PANEL_URL" ]] && break
       sleep 2
     done
