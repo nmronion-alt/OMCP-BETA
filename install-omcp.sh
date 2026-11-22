@@ -5,9 +5,11 @@ REPO="https://raw.githubusercontent.com/nmronion-alt/OMCP-BETA/main"
 APP="/opt/omcp"
 DATA="/var/lib/omcp"
 
-# Railway and similar container hosts provide PORT and route HTTP traffic to it.
-# In that mode, bind on all interfaces and do not depend on an outbound SSH tunnel.
-PLATFORM_PORT="${PORT:-}"
+# Default to a localhost listener plus a random tunnl.gg HTTPS URL.
+# Set OMCP_USE_PLATFORM_PORT=1 only on hosts (for example Railway) that provide
+# their own public HTTP ingress through PORT and should not use an SSH tunnel.
+PLATFORM_PORT=""
+if [[ "${OMCP_USE_PLATFORM_PORT:-0}" == "1" ]]; then PLATFORM_PORT="${PORT:-}"; fi
 if [[ -n "$PLATFORM_PORT" ]]; then
   if ! [[ "$PLATFORM_PORT" =~ ^[0-9]+$ ]] || (( PLATFORM_PORT < 1 || PLATFORM_PORT > 65535 )); then
     echo "Invalid platform PORT value: $PLATFORM_PORT"; exit 1
